@@ -1,6 +1,17 @@
 name: Codex CLI protocol smoke
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "test/codex-*"
+      - "plugin/**"
+      - "guard/**"
+      - "BIFROST_VERSION"
+      - "go.mod"
+      - "go.sum"
+      - "scripts/**"
+      - ".github/workflows/codex-smoke.yml"
   pull_request:
     paths:
       - "test/codex-*"
@@ -22,19 +33,19 @@ jobs:
     timeout-minutes: 25
     env:
       GOWORK: "off"
-      GOTOOLCHAIN: go1.27.3
+      GOTOOLCHAIN: go1.27.4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: stable
+          go-version: "1.27.4"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - uses: actions/cache@v4
         with:
           path: .work
-          key: gateway-${{ runner.os }}-${{ hashFiles('BIFROST_VERSION', 'scripts/build-gateway.sh') }}
+          key: gateway-${{ runner.os }}-${{ hashFiles('BIFROST_VERSION', 'go.mod', 'go.sum', 'scripts/build-gateway.sh') }}
       - name: Install pinned official Codex CLI
         run: npm install --global @openai/codex@0.178.0 && codex --version
       - name: Build actual pinned gateway and plugin

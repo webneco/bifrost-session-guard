@@ -12,7 +12,7 @@ A custom Go plugin needs a dynamically linked gateway, the same Go version, and 
 
 ## It already works as a built-in
 
-`upstream/bifrost-v2.5.0-builtin.patch` registers the guard in the gateway. It adds 20 lines to two files and changes nothing else:
+`upstream/bifrost-v2.9.1-builtin.patch` registers the guard in the gateway. It adds 20 lines to two files and changes nothing else:
 
 | File | Change |
 | --- | --- |
@@ -23,12 +23,12 @@ To build and test a gateway with the patch applied:
 
 ```bash
 make gateway-builtin          # .work/bin/bifrost-http-builtin
-STATIC=1 make e2e-builtin     # statically linked, like Bifrost's releases; runs the 16 end-to-end tests
+STATIC=1 make e2e-builtin     # statically linked, like Bifrost's releases; runs the 17 end-to-end tests
 ```
 
 The build leaves the Bifrost source tree untouched. It applies the patch to copies and passes them to the compiler with Go's `-overlay` and `-modfile` flags.
 
-All 16 end-to-end tests pass against that statically linked gateway, with no shared object involved.
+All 17 end-to-end tests passed against that statically linked v2.9.1 gateway in the [compatibility preview](https://github.com/webneco/bifrost-session-guard/actions/runs/49743454116), with no shared object involved. The v2.5.0 patch remains in the repository for historical reproduction. This is an independent integration, not an accepted upstream contribution.
 
 ## What a pull request would contain
 

@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## v0.2.0
 
-- Make the existing release evidence and no-key reproduction steps easier to find; clarify known limits.
+- Move the source compatibility pin from Bifrost v2.5.0 to v2.9.1, using Go 1.27.4 and core v1.20.0, with the exact dependency files from the successful [candidate preview](https://github.com/webneco/bifrost-session-guard/actions/runs/49743454116).
+- Carry the v2.9.1 built-in registration patch; preview passed 17/17 dynamic and 17/17 static gateway tests, unit/race checks and real Codex CLI 0.178.0 fixture transport (2 mock model calls, 0 live model calls).
+- Align the Docker build and CI toolchain, and run the no-key CLI smoke on relevant main pushes as well as pull requests.
+- Make release evidence and no-key reproduction steps easier to find. Final published release status and validated commit are recorded on the [releases page](https://github.com/webneco/bifrost-session-guard/releases).
+- Live OpenAI model effectiveness, deployment beyond the tested configurations and independent adoption remain unverified.
 
 ## v0.1.1 — 2026-12-16
 

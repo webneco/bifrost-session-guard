@@ -49,9 +49,11 @@ Three things came out of it:
 
 ## Project status and maintenance
 
-**Latest validated release:** [v0.1.1](https://github.com/webneco/bifrost-session-guard/releases/tag/v0.1.1) (Bifrost v2.5.0). The real Codex CLI 0.178.0 passed a [no-key Responses SSE transport smoke test](https://github.com/webneco/bifrost-session-guard/actions/runs/49735924804): the first session succeeded, a capped session was blocked without reaching the fixture, and a separate session succeeded on the same virtual key. The test used explicit session IDs, a deterministic local provider, exactly two fixture calls and zero real model calls. The [post-merge CI](https://github.com/webneco/bifrost-session-guard/actions/runs/49736709446) passed all three jobs. This is not a live OpenAI model study or production performance guarantee.
+**Current source compatibility target:** Bifrost v2.9.1 (Go 1.27.4, core v1.20.0). The [v2.9.1 preview](https://github.com/webneco/bifrost-session-guard/actions/runs/49743454116) passed unit/race tests, 17 dynamic-gateway and 17 static-gateway regressions, and the actual Codex CLI 0.178.0 transport smoke. It used explicit session IDs and a deterministic local Responses SSE fixture: first and separate sessions succeeded, the repeated capped session was blocked before the fixture, exactly two fixture model calls and zero live model calls. See [releases](https://github.com/webneco/bifrost-session-guard/releases) for the published tag and its final CI evidence. This is not live OpenAI model effectiveness or production performance validation.
 
-**Try it and report results:** follow the [independent reproduction guide](docs/reproduce.md) using a pinned checkout, then share anonymized feedback in [issue #2](https://github.com/webneco/bifrost-session-guard/issues/2). Newer Bifrost versions and independent adoption remain unverified.
+For the previous Bifrost v2.5.0 target, see the [v0.1.1 release](https://github.com/webneco/bifrost-session-guard/releases/tag/v0.1.1), its [CLI smoke](https://github.com/webneco/bifrost-session-guard/actions/runs/49735924804) and [post-merge CI](https://github.com/webneco/bifrost-session-guard/actions/runs/49736709446).
+
+**Try it and report results:** follow the [independent reproduction guide](docs/reproduce.md) using a pinned checkout, then share anonymized feedback in [issue #2](https://github.com/webneco/bifrost-session-guard/issues/2). Versions beyond v2.9.1 and independent adoption remain unverified.
 
 This is an independently maintained Apache-2.0 plugin, not an official Bifrost feature. The tested gateway version is pinned in `BIFROST_VERSION`. Read the [security policy](SECURITY.md), [contribution guide](CONTRIBUTING.md), [compatibility guide](docs/compatibility.md) and [roadmap](docs/roadmap.md) before deploying or contributing. Real-model evaluation results are experimental, not guaranteed production savings.
 
@@ -66,7 +68,7 @@ docker build -t bifrost-session-guard .
 docker run --rm -it -p 127.0.0.1:8080:8080 -p 127.0.0.1:9797:9797 bifrost-session-guard
 ```
 
-Or directly on Linux or macOS, with Go 1.21+, Node 20+, git and a C compiler:
+Or directly on Linux or macOS, with Go 1.27.4, Node 22+, git and a C compiler:
 
 ```bash
 make demo
@@ -123,7 +125,7 @@ The Docker command leaves the guarded gateway running, as does `demo/run.sh --ke
 | --- | --- |
 | Real operator problem, solved end to end | One stuck session can drain a shared budget and lock out a team. The guard detects it, intervenes, reports it and lets an operator reset it. |
 | Public extension points | A standard Bifrost plugin. It uses `PreLLMHook`, `PostLLMHook` and the HTTP transport hooks, and nothing private. It imports only Bifrost's `core/schemas` package. |
-| Reproducible integration with clear setup | One command builds a plugin-capable gateway from Bifrost's own source at a pinned release (v2.5.0), builds the plugin and checks the two against each other. `make demo` and `make e2e` then run against that gateway. See the note on builds below. |
+| Reproducible integration with clear setup | One command builds a plugin-capable gateway from Bifrost's own source at the pinned release (v2.9.1), builds the plugin and checks the two against each other. `make demo` and `make e2e` then run against that gateway. See the note on builds below. |
 | Tests, documentation, ready for an upstream pull request | unit tests, end-to-end tests against the real gateway, benchmarks, a [study with real models](study/README.md), this README, a [configuration reference](docs/configuration.md) and an [upstream plan](docs/upstream.md). A 20-line patch registers the guard as a built-in; with it, the same tests pass on a statically linked gateway. |
 
 **A note on builds.** The gateway binary Bifrost publishes is statically linked and cannot load any custom plugin. Bifrost's documentation asks plugin users to build the gateway with dynamic linking, and that is what `make gateway` and the Dockerfile do, from unmodified Bifrost source. Go also refuses to load a plugin unless every package it shares with the gateway is the same version. `scripts/build-plugin.sh` compares the two binaries and names any package that differs, so that mistake fails at build time with a clear message.
@@ -158,7 +160,7 @@ Add the plugin to Bifrost's `config.json`:
 
 Every setting has a default, so `"config": {}` works. To try it safely on live traffic, start with `"dry_run": true`: the guard reports what it would do and never interferes.
 
-To move to another Bifrost release, run `scripts/sync-deps.sh v2.x.y` and rebuild. Everything here was tested end to end on v2.5.0. The plugin also compiles and passes its unit tests against v2.4.0.
+To move to another Bifrost release, run `scripts/sync-deps.sh v2.x.y` and rebuild. v2.9.1 passed the isolated compatibility preview; refer to the release CI for the final validation. The historical v0.1.1 source targets v2.5.0.
 
 ## Configuration
 
@@ -210,7 +212,7 @@ The count restarts at the last message a person wrote, and a conversation with n
 
 | Part | Technology |
 | --- | --- |
-| Gateway | [Bifrost](https://github.com/maximhq/bifrost) v2.5.0 by Maxim AI, built from its unmodified source |
+| Gateway | [Bifrost](https://github.com/maximhq/bifrost) v2.9.1 by Maxim AI, built from its unmodified source |
 | Plugin | Go 1.27, built as a Go plugin (`-buildmode=plugin`). Its only dependency outside the standard library is Bifrost's `core/schemas` package. |
 | Loop detection | Plain Go with FNV-1a and `hash/maphash` signatures. No model, database or external service is involved. |
 | Status page and API | Go's `net/http`, with one embedded page of plain HTML, CSS and JavaScript. No front-end framework. |
@@ -271,7 +273,7 @@ make e2e-builtin   # the same tests with the guard compiled into the gateway
 make bench
 ```
 
-The end-to-end tests start Bifrost v2.5.0 with the plugin loaded and drive it with scripted agents. They cover OpenAI-style chat, streamed chat, the Responses API, Anthropic-format requests, header and fingerprint sessions, isolation between sessions, resending a blocked conversation, a loop driven by a harness, a fix that leaves the same failure, dry run, session limits and the status API.
+The end-to-end tests start the pinned Bifrost gateway (v2.9.1) with the plugin loaded and drive it with scripted agents. They cover OpenAI-style chat, streamed chat, the Responses API, Anthropic-format requests, header and fingerprint sessions, isolation between sessions, resending a blocked conversation, a loop driven by a harness, a fix that leaves the same failure, dry run, session limits and the status API.
 
 The [study](study/README.md) is separate, because it needs an API key: real models, stuck and healthy tasks, guard on against dry run. See [compatibility and optional OpenAI study](docs/compatibility.md) for an explicit, bounded OpenAI experiment and a Codex CLI verification checklist. Offline Responses API coverage is not a live Codex CLI compatibility claim.
 
@@ -292,7 +294,7 @@ Measured on a 2-vCPU cloud VM (Xeon, 2.1 GHz): the pre-hook takes about 55 micro
 
 ## Upstream
 
-As a built-in plugin, the guard would work on Bifrost's standard binary with one line of configuration. `upstream/bifrost-v2.5.0-builtin.patch` is that change: 20 added lines in two files of the gateway.
+As a built-in plugin, the guard would work on Bifrost's standard binary with one line of configuration. `upstream/bifrost-v2.9.1-builtin.patch` is that change: 20 added lines in two files of the gateway.
 
 ```bash
 make gateway-builtin          # a gateway with the guard compiled in

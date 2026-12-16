@@ -23,12 +23,12 @@ jobs:
     timeout-minutes: 25
     env:
       GOWORK: "off"
-      GOTOOLCHAIN: go1.27.3
+      GOTOOLCHAIN: go1.27.4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: stable
+          go-version: "1.27.4"
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -11,7 +11,8 @@ The goal is to make session-level loop protection practical for Bifrost operator
 
 ## Next development priorities
 
-- [ ] Compare the newer upstream [transports/v2.9.1](https://github.com/maximhq/bifrost/releases/tag/transports/v2.9.1) release with the pinned v2.5.0 adapter; update only after dynamic, built-in and CLI regression tests pass.
+- [x] Compare upstream [transports/v2.9.1](https://github.com/maximhq/bifrost/releases/tag/transports/v2.9.1) with the v2.5.0 adapter; [preview passed](https://github.com/webneco/bifrost-session-guard/actions/runs/49743454116) unit/race, dynamic, CLI and static regression checks.
+- [ ] Complete final pinned v2.9.1 release CI (including Docker and post-merge CLI) and tag the validated commit. Release status is tracked on the [releases page](https://github.com/webneco/bifrost-session-guard/releases).
 - [x] Record actual Codex CLI transport results separately from scripted Responses coverage ([smoke workflow](https://github.com/webneco/bifrost-session-guard/actions/runs/49735924804)).
 - [ ] Add separately authorized live OpenAI model observations; do not infer effectiveness from the fixture.
 - [ ] Improve uncertainty around in-flight accounting, fingerprints and per-process state; document strict budget limitations.
