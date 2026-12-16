@@ -15,6 +15,17 @@ make e2e
 STATIC=1 make e2e-builtin
 ```
 
+## Automated actual CLI protocol smoke (no API key)
+
+The separate `Codex CLI protocol smoke` workflow installs a pinned official Codex CLI, runs it against the real Bifrost gateway with a local Responses SSE fixture, and checks a successful session, a blocked subsequent request to that session, and successful isolation for a second session. The fixture never invokes an AI provider. This is a **real CLI transport integration test**, not a live-model effectiveness test. Check the specific workflow result and CLI version before describing compatibility.
+
+Run it on a Linux system with Codex CLI and the prerequisites installed:
+
+```sh
+make all
+bash test/codex-cli-smoke.sh
+```
+
 ## Optional bounded OpenAI model smoke study
 
 This consumes API credits, so use a restricted key with a provider-side budget and a model available to your account. Never paste the key into a command or commit it. Set `OPENAI_API_KEY` securely in your environment, build the pinned gateway and plugin, then supply an explicit model and a new output directory.
@@ -29,6 +40,10 @@ STUDY_PROVIDER=openai study/run.sh \
 ```
 
 This is at most 16 agent HTTP requests (two scenarios, two modes, one trial, four turns), not counting provider retries. A smoke test confirms transport and response handling; it is not sufficient to measure effectiveness. Use a model supporting chat completions and function calls. If it errors, report the failure rather than interpreting it as a successful stop. Keep reports from different models separate. Use a larger trial only after approving its budget; token counts include the growing conversation.
+
+### GitHub Actions (maintainer-only)
+
+The separate `Authorized OpenAI model study (manual)` workflow is inactive unless manually dispatched from `main` with a model ID and explicit authorization checkbox. Configure a restricted API key as the repository Actions secret `OPENAI_API_KEY` through GitHub settings, never via issue text or chat, and configure budgets in your provider account. This is the same small smoke experiment and retains its Markdown report for seven days; it may incur provider charges. It does not use ChatGPT subscription credentials.
 
 ## Direct Codex CLI verification (manual)
 

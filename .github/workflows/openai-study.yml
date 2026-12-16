@@ -1,0 +1,54 @@
+name: Authorized OpenAI model study (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "OpenAI chat model ID available to your API project; without provider prefix"
+        required: true
+        type: string
+      authorized:
+        description: "I have configured a restricted API key and accept the provider-side charges for at most 16 agent requests plus provider retries."
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    if: ${{ inputs.authorized && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GOWORK: "off"
+      GOTOOLCHAIN: go1.27.3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build pinned gateway and plugin
+        run: make all
+      - name: Validate and run bounded experiment
+        env:
+          STUDY_PROVIDER: openai
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          STUDY_MODEL: ${{ inputs.model }}
+        run: |
+          set -euo pipefail
+          [[ "$STUDY_MODEL" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Invalid model id"; exit 2; }
+          : "${OPENAI_API_KEY:?Configure OPENAI_API_KEY as a restricted GitHub Actions secret first}"
+          study/run.sh --models "openai/$STUDY_MODEL" --trials 1 --max-turns 4 --parallel 1 --scenarios missing-file,healthy-fix --harness plain --out "$RUNNER_TEMP/openai-smoke"
+      - name: Retain experimental report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openai-smoke-report
+          path: ${{ runner.temp }}/openai-smoke/results.md
+          if-no-files-found: warn
+          retention-days: 7
