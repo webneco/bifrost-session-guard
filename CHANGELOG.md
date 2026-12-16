@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-- Add a pinned real Codex CLI protocol smoke workflow with a deterministic SSE provider, and a separately authorized manual live-model study. Check the actual workflow runs before asserting compatibility.
+- Make the existing release evidence and no-key reproduction steps easier to find; clarify known limits.
+
+## v0.1.1 — 2026-12-16
+
+- Added a pinned real Codex CLI protocol smoke workflow with a deterministic SSE provider and a separately authorized manual live-model study.
+- [CLI smoke](https://github.com/webneco/bifrost-session-guard/actions/runs/49735924804) passed with CLI 0.178.0 and Bifrost v2.5.0: one session capped and blocked, one separate session unaffected, two fixture calls and zero live model calls.
+- All three [post-merge CI jobs](https://github.com/webneco/bifrost-session-guard/actions/runs/49736709446) passed at `824448c`. Published [v0.1.1](https://github.com/webneco/bifrost-session-guard/releases/tag/v0.1.1).
+- Live OpenAI model effectiveness, newer Bifrost versions and independent adoption remain unverified.
 
 ## v0.1.0 — 2026-12-16
 

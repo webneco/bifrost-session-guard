@@ -49,6 +49,10 @@ Three things came out of it:
 
 ## Project status and maintenance
 
+**Latest validated release:** [v0.1.1](https://github.com/webneco/bifrost-session-guard/releases/tag/v0.1.1) (Bifrost v2.5.0). The real Codex CLI 0.178.0 passed a [no-key Responses SSE transport smoke test](https://github.com/webneco/bifrost-session-guard/actions/runs/49735924804): the first session succeeded, a capped session was blocked without reaching the fixture, and a separate session succeeded on the same virtual key. The test used explicit session IDs, a deterministic local provider, exactly two fixture calls and zero real model calls. The [post-merge CI](https://github.com/webneco/bifrost-session-guard/actions/runs/49736709446) passed all three jobs. This is not a live OpenAI model study or production performance guarantee.
+
+**Try it and report results:** follow the [independent reproduction guide](docs/reproduce.md) using a pinned checkout, then share anonymized feedback in [issue #2](https://github.com/webneco/bifrost-session-guard/issues/2). Newer Bifrost versions and independent adoption remain unverified.
+
 This is an independently maintained Apache-2.0 plugin, not an official Bifrost feature. The tested gateway version is pinned in `BIFROST_VERSION`. Read the [security policy](SECURITY.md), [contribution guide](CONTRIBUTING.md), [compatibility guide](docs/compatibility.md) and [roadmap](docs/roadmap.md) before deploying or contributing. Real-model evaluation results are experimental, not guaranteed production savings.
 
 ## Run the demo
