@@ -47,6 +47,10 @@ Three things came out of it:
 - **The rules this project started with did not stop those sessions.** Nothing in them repeats back to back. The `no_progress` rule was written because of that result, and all 16 blocks came from it.
 - **The guard is slow on an agent that keeps trying new things that fail.** In the failing-test scenario it blocked 4 of 6 sessions, and late. It can only tell that a call failed by reading the result text, so it reports those failures and does not act on them. An earlier version that did act on them talked a model out of a task it could have finished; the study has the numbers. Session limits are the backstop.
 
+## Project status and maintenance
+
+This is an independently maintained Apache-2.0 plugin, not an official Bifrost feature. The tested gateway version is pinned in `BIFROST_VERSION`. Read the [security policy](SECURITY.md), [contribution guide](CONTRIBUTING.md), [compatibility guide](docs/compatibility.md) and [roadmap](docs/roadmap.md) before deploying or contributing. Real-model evaluation results are experimental, not guaranteed production savings.
+
 ## Run the demo
 
 The demo needs no API keys. A scripted mock stands in for the model provider, so no request reaches a real model and nothing is spent. Prices are the catalog prices for `gpt-4o-mini`, which the gateway downloads when it starts.
@@ -55,7 +59,7 @@ With Docker, on any system:
 
 ```bash
 docker build -t bifrost-session-guard .
-docker run --rm -it -p 8080:8080 -p 9797:9797 bifrost-session-guard
+docker run --rm -it -p 127.0.0.1:8080:8080 -p 127.0.0.1:9797:9797 bifrost-session-guard
 ```
 
 Or directly on Linux or macOS, with Go 1.21+, Node 20+, git and a C compiler:
@@ -116,7 +120,7 @@ The Docker command leaves the guarded gateway running, as does `demo/run.sh --ke
 | Real operator problem, solved end to end | One stuck session can drain a shared budget and lock out a team. The guard detects it, intervenes, reports it and lets an operator reset it. |
 | Public extension points | A standard Bifrost plugin. It uses `PreLLMHook`, `PostLLMHook` and the HTTP transport hooks, and nothing private. It imports only Bifrost's `core/schemas` package. |
 | Reproducible integration with clear setup | One command builds a plugin-capable gateway from Bifrost's own source at a pinned release (v2.5.0), builds the plugin and checks the two against each other. `make demo` and `make e2e` then run against that gateway. See the note on builds below. |
-| Tests, documentation, ready for an upstream pull request | 69 unit tests, 16 end-to-end tests against the real gateway, benchmarks, a [study with real models](study/README.md), this README, a [configuration reference](docs/configuration.md) and an [upstream plan](docs/upstream.md). A 20-line patch registers the guard as a built-in; with it, the same 16 tests pass on a statically linked gateway. |
+| Tests, documentation, ready for an upstream pull request | unit tests, end-to-end tests against the real gateway, benchmarks, a [study with real models](study/README.md), this README, a [configuration reference](docs/configuration.md) and an [upstream plan](docs/upstream.md). A 20-line patch registers the guard as a built-in; with it, the same tests pass on a statically linked gateway. |
 
 **A note on builds.** The gateway binary Bifrost publishes is statically linked and cannot load any custom plugin. Bifrost's documentation asks plugin users to build the gateway with dynamic linking, and that is what `make gateway` and the Dockerfile do, from unmodified Bifrost source. Go also refuses to load a plugin unless every package it shares with the gateway is the same version. `scripts/build-plugin.sh` compares the two binaries and names any package that differs, so that mistake fails at build time with a clear message.
 
@@ -244,7 +248,7 @@ Bifrost adds its usual `extra_fields` (provider, model, request type) to that bo
 
 ## Status page and API
 
-Set `status.listen` to turn them on. They run on their own listener, so they work on any Bifrost build. Set `status.token` whenever the address is not a loopback address.
+Set `status.listen` to turn them on. They run on their own listener, so they work on any Bifrost build. Set `status.token` whenever the address is not a loopback address and keep the dashboard behind an authenticated TLS reverse proxy. For a local Docker demo, publish ports only on `127.0.0.1`. The reset endpoint requires `Content-Type: application/json`.
 
 | Endpoint | What it returns |
 | --- | --- |
@@ -252,20 +256,20 @@ Set `status.listen` to turn them on. They run on their own listener, so they wor
 | `GET /api/sessions` | Every tracked session |
 | `GET /api/session?key=...` | One session |
 | `GET /api/summary` | Totals and the configuration in force |
-| `POST /api/reset` with `{"key": "..."}` | Forgets a session, clearing its counters and any limit it hit |
+| `POST /api/reset` with `{"key": "..."}` and `Content-Type: application/json` | Forgets a session, clearing its counters and any limit it hit |
 
 ## Tests
 
 ```bash
-make test          # 69 unit tests with the race detector, no gateway needed
-make e2e           # 16 tests against the real gateway with the plugin loaded
-make e2e-builtin   # the same 16 tests with the guard compiled into the gateway
+make test          # unit tests with the race detector, no gateway needed
+make e2e           # tests against the real gateway with the plugin loaded
+make e2e-builtin   # the same tests with the guard compiled into the gateway
 make bench
 ```
 
 The end-to-end tests start Bifrost v2.5.0 with the plugin loaded and drive it with scripted agents. They cover OpenAI-style chat, streamed chat, the Responses API, Anthropic-format requests, header and fingerprint sessions, isolation between sessions, resending a blocked conversation, a loop driven by a harness, a fix that leaves the same failure, dry run, session limits and the status API.
 
-The [study](study/README.md) is separate, because it needs an API key: real models, stuck and healthy tasks, guard on against dry run.
+The [study](study/README.md) is separate, because it needs an API key: real models, stuck and healthy tasks, guard on against dry run. See [compatibility and optional OpenAI study](docs/compatibility.md) for an explicit, bounded OpenAI experiment and a Codex CLI verification checklist. Offline Responses API coverage is not a live Codex CLI compatibility claim.
 
 Measured on a 2-vCPU cloud VM (Xeon, 2.1 GHz): the pre-hook takes about 55 microseconds for a 400-message conversation whose tool results are 2 KB each, and the decision engine alone about 16 microseconds. Only the last 160 items of a conversation are examined, so the cost does not grow with conversation length.
 
@@ -288,14 +292,14 @@ As a built-in plugin, the guard would work on Bifrost's standard binary with one
 
 ```bash
 make gateway-builtin          # a gateway with the guard compiled in
-STATIC=1 make e2e-builtin     # the 16 end-to-end tests, on a statically linked build
+STATIC=1 make e2e-builtin     # the end-to-end tests, on a statically linked build
 ```
 
 [docs/upstream.md](docs/upstream.md) covers what a pull request would contain and the questions it leaves to the maintainers.
 
 ## How AI was used
 
-The code, tests, demo and documentation in this repository were written with Claude (Anthropic), directed and reviewed by Aditya Vikram Singh. The plugin itself calls no model: it reads the conversations that pass through the gateway.
+The original code, tests, demo and documentation were written with Claude (Anthropic), directed and reviewed by Aditya Vikram Singh. Subsequent maintenance may use other AI coding assistants; code review and tests remain the responsibility of the maintainer. The plugin itself calls no model: it reads the conversations that pass through the gateway.
 
 ## Licence
 

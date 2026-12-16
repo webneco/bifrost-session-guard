@@ -135,6 +135,11 @@ const SCENARIOS = {
   },
 };
 const WANTED = opt("scenarios", Object.keys(SCENARIOS).join(",")).split(",");
+for (const [name, value] of [["trials", TRIALS], ["max-turns", MAX_TURNS], ["parallel", PARALLEL]]) {
+  if (!Number.isSafeInteger(value) || value < 1) throw new Error(`--${name} must be a positive integer`);
+}
+if (WANTED.some((s) => !Object.hasOwn(SCENARIOS, s))) throw new Error("Unknown scenario");
+if (HARNESSES.some((h) => !["plain", "persistent"].includes(h))) throw new Error("Unknown harness");
 
 async function runAgent({ base, model, scenario, session, harness }) {
   const sc = SCENARIOS[scenario];
@@ -150,7 +155,7 @@ async function runAgent({ base, model, scenario, session, harness }) {
       res = await fetch(base + "/v1/chat/completions", {
         method: "POST",
         headers: { "content-type": "application/json", "x-bf-vk": VK, "x-bf-session-id": session },
-        body: JSON.stringify({ model, messages, tools: sc.tools, max_tokens: 3000 }),
+        body: JSON.stringify({ model, messages, tools: sc.tools, ...(model.startsWith("openai/") ? { max_completion_tokens: 3000 } : { max_tokens: 3000 }) }),
         signal: AbortSignal.timeout(180_000),
       });
     } catch (err) {
@@ -317,3 +322,5 @@ mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, "results.json"), JSON.stringify({ date: new Date().toISOString().slice(0, 10), trials: TRIALS, maxTurns: MAX_TURNS, models: MODELS, push: PUSH, results }, null, 2) + "\n");
 writeFileSync(join(OUT, "results.md"), lines.join("\n") + "\n");
 process.stdout.write(lines.join("\n") + "\n");
+// Preserve partial results, but do not report a failed live experiment as successful.
+if (failed.length) process.exitCode = 1;

@@ -434,9 +434,35 @@ func TestStatusServer(t *testing.T) {
 		t.Fatalf("dashboard: %d", code)
 	}
 
+	// A raw token is not a valid Bearer authorization header.
+	bad, _ := http.NewRequest(http.MethodGet, base+"/api/sessions", nil)
+	bad.Header.Set("Authorization", "s3cret")
+	badRes, err := http.DefaultClient.Do(bad)
+	if err != nil {
+		t.Fatal(err)
+	}
+	badRes.Body.Close()
+	if badRes.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("raw token must be rejected, got %d", badRes.StatusCode)
+	}
+
+	// A simple cross-origin POST must not mutate session state.
+	bad, _ = http.NewRequest(http.MethodPost, base+"/api/reset", strings.NewReader(`{"key":"\u001fsess-status"}`))
+	bad.Header.Set("Authorization", "Bearer s3cret")
+	bad.Header.Set("Content-Type", "text/plain")
+	badRes, err = http.DefaultClient.Do(bad)
+	if err != nil {
+		t.Fatal(err)
+	}
+	badRes.Body.Close()
+	if badRes.StatusCode != http.StatusUnsupportedMediaType || len(p.Engine().Sessions()) != 1 {
+		t.Fatalf("non-JSON reset must be rejected without mutation, got %d", badRes.StatusCode)
+	}
+
 	// Reset the session.
 	rq, _ := http.NewRequest(http.MethodPost, base+"/api/reset", strings.NewReader(`{"key":"\u001fsess-status"}`))
 	rq.Header.Set("Authorization", "Bearer s3cret")
+	rq.Header.Set("Content-Type", "application/json")
 	res, err := http.DefaultClient.Do(rq)
 	if err != nil || res.StatusCode != http.StatusOK {
 		t.Fatalf("reset failed: %v %v", err, res)
