@@ -37,15 +37,15 @@ go $GOVER
 require github.com/maximhq/bifrost/core $CORE
 MOD
 rm -f go.sum
-go get "github.com/maximhq/bifrost/transports/v2@$VERSION" >/dev/null 2>&1
+go get "github.com/maximhq/bifrost/transports/v2@$VERSION"
 
 # Copy the release's replace directives.
 { grep '=>' "$TMP/go.mod" || true; } | sed 's/^replace[[:space:]]*//; s/^[[:space:]]*//' | while read -r old _arrow new newver; do
   go mod edit -replace="$old=$new@$newver"
 done
-go mod download >/dev/null 2>&1
+go mod download
 go build ./... # completes go.sum for this module's own packages
-go vet ./... >/dev/null
+go vet ./...
 
 echo "$VERSION" > BIFROST_VERSION
 echo "go.mod now matches Bifrost $VERSION. Rebuild the gateway and the plugin for this version."
