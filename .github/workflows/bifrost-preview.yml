@@ -1,0 +1,69 @@
+name: Bifrost v2.9.1 compatibility preview
+
+# Experimental lane only. Never changes the repository's tested release pin.
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/bifrost-preview.yml"
+      - "upstream/bifrost-v2.9.1-builtin.patch"
+      - "scripts/sync-deps.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bifrost-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: v2.9.1 no-key regression preview
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    env:
+      GOWORK: "off"
+      GOTOOLCHAIN: local
+      CANDIDATE_VERSION: v2.9.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.4"
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve candidate dependencies in temporary checkout
+        run: |
+          go version
+          bash scripts/sync-deps.sh "$CANDIDATE_VERSION"
+          test "$(cat BIFROST_VERSION)" = "$CANDIDATE_VERSION"
+          git diff --stat -- BIFROST_VERSION go.mod go.sum
+      - name: Retain candidate dependency lockfiles
+        uses: actions/upload-artifact@v4
+        with:
+          name: bifrost-v2.9.1-preview-dependencies
+          path: |
+            BIFROST_VERSION
+            go.mod
+            go.sum
+          if-no-files-found: error
+          retention-days: 7
+      - name: Unit and race tests against candidate core
+        run: make test
+      - name: Dynamic gateway integration (scripted local provider)
+        run: make e2e
+      - name: Install pinned official Codex CLI
+        run: npm install --global @openai/codex@0.178.0 && codex --version
+      - name: CLI protocol smoke (local SSE fixture, no login)
+        run: bash test/codex-cli-smoke.sh
+      - name: Statically linked gateway integration (scripted local provider)
+        run: STATIC=1 make e2e-builtin
+      - name: Summarize the scope
+        if: always()
+        run: |
+          echo '### Experimental compatibility preview — v2.9.1' >> "$GITHUB_STEP_SUMMARY"
+          echo 'This lane uses local scripted providers, not live models. Dependency rewrites are runner-only; a separate reviewed update is required to change the released pin. Check individual step outcomes before reporting compatibility.' >> "$GITHUB_STEP_SUMMARY"
