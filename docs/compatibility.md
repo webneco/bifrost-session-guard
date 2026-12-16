@@ -2,7 +2,7 @@
 
 ## Evidence, not claims
 
-The existing end-to-end suite drives a real Bifrost gateway pinned to v2.5.0 with a scripted provider. It covers chat completions, streaming, Responses-format function calls and Anthropic Messages-format calls. The added Responses regression exercises blocking the exhausted conversation while a distinct session remains allowed. This is synthetic protocol coverage; it is **not** a certification that a particular Codex CLI version has been tested live.
+The existing end-to-end suite drives a real Bifrost gateway pinned in `BIFROST_VERSION` (v2.9.1; historical v0.1.1 used v2.5.0) with a scripted provider. It covers chat completions, streaming, Responses-format function calls and Anthropic Messages-format calls. The added Responses regression exercises blocking the exhausted conversation while a distinct session remains allowed. This is synthetic protocol coverage; it is **not** a certification that a particular Codex CLI version has been tested live.
 
 The recorded real-model experiment in [study](../study/README.md) used two Anthropic models. It includes negative findings from healthy controls. The actual CLI transport result below is separate from that experiment. Live OpenAI model results are still unverified.
 
@@ -19,7 +19,9 @@ STATIC=1 make e2e-builtin
 
 The separate `Codex CLI protocol smoke` workflow installs a pinned official Codex CLI, runs it against the real Bifrost gateway with a local Responses SSE fixture, and checks a successful session, a blocked subsequent request to that session, and successful isolation for a second session. The fixture never invokes an AI provider. This is a **real CLI transport integration test**, not a live-model effectiveness test. Check the specific workflow result and CLI version before describing compatibility.
 
-**Recorded result (16 December 2026).** [PR #3 smoke workflow](https://github.com/webneco/bifrost-session-guard/actions/runs/49735924804) passed on commit `d98a38e7a4e3877f5f226f8513772e0c5e18407a` with official CLI 0.178.0, Bifrost v2.5.0, explicitly supplied session headers and `max_requests: 1`. The fixture received one successful call, no call from the blocked attempt, and one call from a separate session. The final [post-merge CI](https://github.com/webneco/bifrost-session-guard/actions/runs/49736709446) passed unit, gateway and Docker jobs on tagged commit `824448c6184786c96e101f162be6831ba0c39143` ([v0.1.1](https://github.com/webneco/bifrost-session-guard/releases/tag/v0.1.1)). The CLI smoke workflow is PR/path-filtered; do not describe the post-merge run as itself running the CLI test.
+**Recorded result (16 December 2026).** [PR #3 smoke workflow](https://github.com/webneco/bifrost-session-guard/actions/runs/49735924804) passed on commit `d98a38e7a4e3877f5f226f8513772e0c5e18407a` with official CLI 0.178.0, Bifrost v2.5.0, explicitly supplied session headers and `max_requests: 1`. The fixture received one successful call, no call from the blocked attempt, and one call from a separate session. The final [post-merge CI](https://github.com/webneco/bifrost-session-guard/actions/runs/49736709446) passed unit, gateway and Docker jobs on tagged commit `824448c6184786c96e101f162be6831ba0c39143` ([v0.1.1](https://github.com/webneco/bifrost-session-guard/releases/tag/v0.1.1)). That historical CLI smoke workflow was PR/path-filtered; do not describe the v0.1.1 post-merge run as itself running the CLI test. The v0.2.0 source enables the CLI smoke on matching main-branch pushes as a separate workflow.
+
+**v2.9.1 preview (16 December 2026).** The [isolated compatibility workflow](https://github.com/webneco/bifrost-session-guard/actions/runs/49743454116) on PR #5 (`0e6eb6e`) regenerated candidate lockfiles, passed race tests, 17/17 dynamic and 17/17 static gateway tests, and actual Codex CLI 0.178.0 smoke with the same two-fixture-call isolation result. The candidate dependency artifacts are the basis for this version pin. See the release page and its final CI links for tagged-build validation.
 
 Run it on Linux with the pinned Codex CLI and the prerequisites installed (see [reproduction guide](reproduce.md)):
 
@@ -61,6 +63,7 @@ Report a new result with this table, leaving untested rows untested:
 | CLI version | Gateway | Plugin SHA | Model | Scenario | Dry-run result | Guard result | Evidence |
 |---|---|---|---|---|---|---|---|
 | 0.178.0 | v2.5.0 | `d98a38e7` (PR #3) | Local Responses SSE fixture | Explicit-ID request cap and isolation | Not part of this smoke | First and separate sessions succeed; reused capped session blocked before fixture | [CI job](https://github.com/webneco/bifrost-session-guard/actions/runs/49735924804) |
-| Not run | v2.5.0 target | — | Live OpenAI model | Direct Codex CLI, live workload | — | — | Pending |
+| 0.178.0 | v2.9.1 | `0e6eb6e` (PR #5, runner-only candidate pin) | Local Responses SSE fixture | Explicit-ID request cap and isolation | Not part of this smoke | First and separate sessions succeed; reused capped session blocked before fixture | [Preview](https://github.com/webneco/bifrost-session-guard/actions/runs/49743454116) |
+| Not run | v2.9.1 target | — | Live OpenAI model | Direct Codex CLI, live workload | — | — | Pending |
 
 Never include model keys, real source code or private prompts in public evidence.

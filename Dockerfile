@@ -11,7 +11,7 @@
 # requires for custom plugins. The plugin is built in the same stage with the same toolchain
 # and checked against the gateway binary.
 
-ARG GO_VERSION=1.27.3
+ARG GO_VERSION=1.27.4
 
 FROM node:22-bookworm AS build
 ARG GO_VERSION
