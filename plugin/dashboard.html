@@ -127,6 +127,7 @@ const confirming = new Set();
 async function api(path, init = {}) {
   const headers = { ...(init.headers || {}) };
   if (token) headers.Authorization = "Bearer " + token;
+  if (init.body) headers["Content-Type"] = "application/json";
   const res = await fetch(path, { ...init, headers });
   if (res.status === 401) throw Object.assign(new Error("token"), { needsToken: true });
   if (!res.ok) throw new Error(`${path} answered ${res.status}`);

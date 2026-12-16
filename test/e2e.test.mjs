@@ -264,6 +264,22 @@ describe("guard on, default configuration", () => {
     assert.match(JSON.stringify(r.body), /does not exist/);
   });
 
+  test("Responses API blocks an exhausted loop without blocking a separate session", async () => {
+    const input = [{ type: "message", role: "user", content: "Read the project configuration and summarise it." }];
+    for (let i = 1; i <= 9; i++) {
+      input.push({ type: "function_call", call_id: "c" + i, name: "read_file", arguments: '{"path":"config.yaml"}' });
+      input.push({ type: "function_call_output", call_id: "c" + i, output: "error: config.yaml: no such file or directory" });
+    }
+    const body = { model: "openai/gpt-4o-mini", instructions: "You are a coding agent.\ndemo-scenario: loop", input };
+    const blocked = await post("/v1/responses", body, { "x-bf-session-id": "e2e-responses-block" });
+    assert.equal(blocked.status, 403);
+    assert.equal(blocked.guard, "block");
+    assert.equal(blocked.rule, "repeat_tool_call");
+    const separate = await post("/v1/responses", { ...body, input: input.slice(0, 1) }, { "x-bf-session-id": "e2e-responses-healthy" });
+    assert.equal(separate.status, 200);
+    assert.equal(separate.guard, "allow");
+  });
+
   test("Anthropic Messages API requests are guarded", async () => {
     const messages = [{ role: "user", content: "Read the project configuration and summarise it." }];
     for (let i = 1; i <= 4; i++) {
@@ -296,7 +312,10 @@ describe("guard on, default configuration", () => {
     assert.ok(summary.totals.nudges >= 8);
     assert.equal(summary.totals.dry_run, false);
 
-    const reset = await fetch(`${STATUS}/api/reset`, { method: "POST", body: JSON.stringify({ key: byId["e2e-stubborn"].key }) });
+    const denied = await fetch(`${STATUS}/api/reset`, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ key: byId["e2e-stubborn"].key }) });
+    assert.equal(denied.status, 415);
+    assert.ok((await sessions()).some((s) => s.id === "e2e-stubborn"));
+    const reset = await fetch(`${STATUS}/api/reset`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: byId["e2e-stubborn"].key }) });
     assert.equal(reset.status, 200);
     assert.ok(!(await sessions()).some((s) => s.id === "e2e-stubborn"));
   });

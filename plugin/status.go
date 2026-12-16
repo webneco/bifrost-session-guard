@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"mime"
 	"net"
 	"net/http"
 	"strings"
@@ -46,8 +47,8 @@ func startStatusServer(addr string, engine *guard.Engine) (*statusServer, error)
 	authed := func(next http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if token != "" {
-				got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-				if subtle.ConstantTimeCompare([]byte(got), []byte(token)) != 1 {
+				scheme, got, ok := strings.Cut(r.Header.Get("Authorization"), " ")
+				if !ok || !strings.EqualFold(scheme, "Bearer") || subtle.ConstantTimeCompare([]byte(got), []byte(token)) != 1 {
 					writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "missing or wrong bearer token"})
 					return
 				}
@@ -77,6 +78,12 @@ func startStatusServer(addr string, engine *guard.Engine) (*statusServer, error)
 		writeJSON(w, http.StatusOK, s)
 	}))
 	mux.HandleFunc("POST /api/reset", authed(func(w http.ResponseWriter, r *http.Request) {
+		// Require a non-simple request so a cross-origin HTML form cannot reset counters.
+		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if err != nil || mediaType != "application/json" {
+			writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "Content-Type must be application/json"})
+			return
+		}
 		var body struct {
 			Key string `json:"key"`
 		}
@@ -98,7 +105,7 @@ func startStatusServer(addr string, engine *guard.Engine) (*statusServer, error)
 
 	s := &statusServer{
 		addr: ln.Addr().String(),
-		srv:  &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second},
+		srv:  &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second},
 	}
 	go func() {
 		if err := s.srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {

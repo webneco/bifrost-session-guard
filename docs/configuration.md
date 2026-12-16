@@ -190,7 +190,7 @@ The notice starts with `[Bifrost session guard]`, names what is repeating and ho
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `listen` | `""` | Address for the status page and API, such as `"127.0.0.1:9797"`. Empty leaves it off. |
-| `token` | `""` | When set, API calls must send `Authorization: Bearer <token>`. Set it whenever `listen` is not a loopback address. |
+| `token` | `""` | When set, API calls must send `Authorization: Bearer <token>`. Set it whenever `listen` is not a loopback address. Use a unique secret and an authenticated TLS reverse proxy for remote use. The reset endpoint requires `Content-Type: application/json`. |
 
 ## Recipes
 
