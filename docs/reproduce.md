@@ -4,7 +4,7 @@ This guide is for external testers, not a claim of external adoption. Use an iso
 
 ## 1. Pin the release
 
-Choose a published source tag on the [releases page](https://github.com/webneco/bifrost-session-guard/releases). For v0.2.0 (Bifrost v2.9.1), once published:
+Choose a published source tag on the [releases page](https://github.com/webneco/bifrost-session-guard/releases). For v0.2.0 (Bifrost v2.9.1):
 
 ```sh
 git clone --depth 1 --branch v0.2.0 https://github.com/webneco/bifrost-session-guard.git
@@ -13,7 +13,7 @@ git rev-parse HEAD
 cat BIFROST_VERSION
 ```
 
-Verify that the SHA matches its release page and that the gateway pin is `v2.9.1`. For the older v0.1.1 release instead:
+Expected SHA: `4615fa02abc1077d65d0837b00ff3b6d550f1d01`; gateway: `v2.9.1`. For the older v0.1.1 release instead:
 
 ```sh
 git clone --depth 1 --branch v0.1.1 https://github.com/webneco/bifrost-session-guard.git
@@ -26,12 +26,12 @@ Expected SHA: `824448c6184786c96e101f162be6831ba0c39143`; gateway: `v2.5.0`. Sta
 
 ## 2. Run the self-contained demonstration
 
-With Docker installed and running:
+With Docker installed and running, build from the selected clean checkout. Use the same local image tag for all run commands so that a previously cached release image cannot be selected by version name:
 
 ```sh
 docker build -t bifrost-session-guard:local-test .
-docker run --rm bifrost-session-guard:v0.1.1 e2e
-docker run --rm bifrost-session-guard:v0.1.1 demo-once
+docker run --rm bifrost-session-guard:local-test e2e
+docker run --rm bifrost-session-guard:local-test demo-once
 ```
 
 The scripted test exercises the actual gateway with a local model fixture; no API credentials are passed. If the demo retrieves catalog prices, its unguarded session should exhaust the simulated shared budget and prevent a healthy session from completing. In the guarded run the looping session should be stopped and the separate healthy session should complete. If catalog prices are unavailable, the spend-based comparison may be inconclusive; report that rather than claiming a saving. The displayed dollars are simulated/catalog-price estimates, not charges or guaranteed savings.
@@ -39,7 +39,7 @@ The scripted test exercises the actual gateway with a local model fixture; no AP
 To inspect the local dashboard, run the demo with loopback-only published ports:
 
 ```sh
-docker run --rm -it -p 127.0.0.1:8080:8080 -p 127.0.0.1:9797:9797 bifrost-session-guard:v0.1.1
+docker run --rm -it -p 127.0.0.1:8080:8080 -p 127.0.0.1:9797:9797 bifrost-session-guard:local-test
 ```
 
 Open http://127.0.0.1:9797, inspect the blocked and healthy sessions, then press Ctrl+C to stop. Never expose demo endpoints to the Internet.
