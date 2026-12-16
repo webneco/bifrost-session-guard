@@ -1,0 +1,43 @@
+name: Codex CLI protocol smoke
+
+on:
+  pull_request:
+    paths:
+      - "test/codex-*"
+      - "plugin/**"
+      - "guard/**"
+      - "BIFROST_VERSION"
+      - "go.mod"
+      - "go.sum"
+      - "scripts/**"
+      - ".github/workflows/codex-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      GOWORK: "off"
+      GOTOOLCHAIN: go1.27.3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: .work
+          key: gateway-${{ runner.os }}-${{ hashFiles('BIFROST_VERSION', 'scripts/build-gateway.sh') }}
+      - name: Install pinned official Codex CLI
+        run: npm install --global @openai/codex@0.178.0 && codex --version
+      - name: Build actual pinned gateway and plugin
+        run: make all
+      - name: Real Codex CLI with deterministic Responses fixture
+        run: bash test/codex-cli-smoke.sh
