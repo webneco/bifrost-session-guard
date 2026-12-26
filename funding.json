@@ -1,0 +1,59 @@
+{
+  "version": "v1.0.0",
+  "entity": {
+    "type": "individual",
+    "role": "owner",
+    "name": "Aditya Vikram Singh",
+    "email": "aditya@webneco.com",
+    "description": "Independent open-source developer building AI-agent infrastructure and developer tools from India.",
+    "webpageUrl": {
+      "url": "https://github.com/webneco"
+    }
+  },
+  "projects": [
+    {
+      "guid": "bifrost-session-guard",
+      "name": "bifrost-session-guard",
+      "description": "Open-source LLM gateway session-guard middleware plugin for Bifrost (Apache-2.0).",
+      "webpageUrl": {
+        "url": "https://github.com/webneco/bifrost-session-guard"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/webneco/bifrost-session-guard"
+      },
+      "licenses": [
+        "spdx:Apache-2.0"
+      ],
+      "tags": [
+        "ai",
+        "llm",
+        "developer-tools",
+        "middleware"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "github-sponsors",
+        "type": "payment-provider",
+        "address": "https://github.com/sponsors/webneco",
+        "description": "Sponsor via GitHub Sponsors"
+      }
+    ],
+    "plans": [
+      {
+        "guid": "monthly-support",
+        "status": "active",
+        "name": "Monthly Open Source Support",
+        "description": "Support ongoing maintenance, releases, and documentation.",
+        "amount": 25,
+        "currency": "USD",
+        "frequency": "monthly",
+        "channels": [
+          "github-sponsors"
+        ]
+      }
+    ]
+  }
+}
