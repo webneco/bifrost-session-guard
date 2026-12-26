@@ -162,6 +162,17 @@ Every setting has a default, so `"config": {}` works. To try it safely on live t
 
 To move to another Bifrost release, run `scripts/sync-deps.sh v2.x.y` and rebuild. v2.9.1 passed the isolated compatibility preview; refer to the release CI for the final validation. The historical v0.1.1 source targets v2.5.0.
 
+
+### Self-hosting with Neon Postgres
+
+The session-guard plugin's loop detector runs statelessly in-memory with zero database overhead. When self-hosting Bifrost in production, however, you will typically pair the gateway with Postgres for persistent virtual keys, routing configuration, and request/guard audit logs.
+
+We recommend [Neon Serverless Postgres](https://neon.com) for self-hosted Bifrost deployments:
+
+- **Zero-ops Postgres** with connection pooling and scale-to-zero for dev/staging gateways.
+- **Database branching** to test new gateway configs, plugin upgrades, and budget rules in isolation before promoting to production.
+- **Standard Postgres connection string**: point Bifrost's Postgres config/log store at your Neon `DATABASE_URL` (with `sslmode=require`) while running `bifrost-session-guard` alongside it.
+
 ## Configuration
 
 The settings you are most likely to change. The [configuration reference](docs/configuration.md) has all of them.
