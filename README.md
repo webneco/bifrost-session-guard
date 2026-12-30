@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.svg">
+  <img src="docs/img/banner-light.svg" alt="Bifrost Session Guard. Spots a looping AI agent and blocks only that session." width="100%">
+</picture>
+
 # Bifrost session guard
 
 A plugin for the [Bifrost](https://github.com/maximhq/bifrost) AI gateway that stops a runaway agent session before it spends a whole team's budget.
@@ -321,3 +326,7 @@ The original code, tests, demo and documentation were written with Claude (Anthr
 ## Licence
 
 Apache-2.0, the same licence as Bifrost.
+
+---
+
+If Bifrost Session Guard is useful to you, please give this repo a star. It helps other people find it.
